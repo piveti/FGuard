@@ -8,8 +8,17 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <Version>0.1.0</Version>
+    <ApplicationIcon Condition="Exists('AppIcon.ico')">AppIcon.ico</ApplicationIcon>
+    <DefineConstants Condition="Exists('AppIcon.ico')">$(DefineConstants);FGUARD_ICON</DefineConstants>
   </PropertyGroup>
 
+  <ItemGroup Condition="Exists('AppIcon.ico')">
+    <Resource Include="AppIcon.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="Assets\Startup.mp4" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="WPF-UI" Version="4.3.0" Condition="'$(UseWpfUi)' == 'true'" />
     <ProjectReference Include="..\FGuard.Core\FGuard.Core.csproj" />

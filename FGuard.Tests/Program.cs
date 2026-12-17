@@ -1,6 +1,7 @@
 using FGuard.Core.Models;
 using FGuard.Core.Services;
 using FGuard.Data.Repositories;
+using FGuard.Data.Services;
 
 int count = 0;
 void Check(bool condition, string label)
@@ -55,6 +56,36 @@ if (OperatingSystem.IsWindows())
         Check(repo.History().Count == 1, "Evento sem duplicação");
         repo.Delete(rule.Id);
         Check(repo.GetAll().Count == 0, "SQLite exclui");
+        var emptyOverview = new OverviewSnapshotReader(dir).Read("S-1-5-21-1");
+        Check(emptyOverview.StoreAvailable && emptyOverview.Rules.Count == 0, "Visão geral distingue armazenamento vazio de indisponível");
+
+        string uninitialized = Path.Combine(dir, "not-initialized");
+        var unavailable = new OverviewSnapshotReader(uninitialized).Read("S-1-5-21-1");
+        Check(!unavailable.StoreAvailable && !Directory.Exists(uninitialized), "Visão geral não cria armazenamento ausente");
+        string incomplete = Path.Combine(dir, "incomplete");
+        Directory.CreateDirectory(incomplete);
+        string incompleteDatabase = Path.Combine(incomplete, "fguard.db");
+        File.WriteAllBytes(incompleteDatabase, []);
+        bool incompleteReadFailed = false;
+        try { _ = new OverviewSnapshotReader(incomplete).Read("S-1-5-21-1"); }
+        catch (Exception) { incompleteReadFailed = true; }
+        Check(incompleteReadFailed && new FileInfo(incompleteDatabase).Length == 0,
+            "Visão geral não cria schema em arquivo SQLite incompleto");
+
+        repo.Save(rule);
+        repo.Save(new BlockRule { Id = "other-user", UserSid = "S-1-5-21-2", AppName = "Outra conta" });
+        repo.SetState("mode", "Audit");
+        repo.SetState("heartbeat", DateTimeOffset.Now.ToString("O"));
+        repo.SetState("status", "Auditoria: 1 regra(s) ativa(s).");
+        var overview = new OverviewSnapshotReader(dir).Read("S-1-5-21-1");
+        Check(overview.StoreAvailable && overview.Rules.Count == 1, "Visão geral filtra regras do usuário atual");
+        Check(overview.ConfiguredMode == "Audit" && overview.Heartbeat is not null, "Visão geral lê modo e heartbeat persistidos");
+        Check(overview.WorkerStatus == "Auditoria: 1 regra(s) ativa(s).", "Visão geral lê status reportado pelo Worker");
+        bool readOnlyWriteRejected = false;
+        try { new RuleRepository(dir, readOnly: true).SetState("mode", "Block"); }
+        catch (InvalidOperationException) { readOnlyWriteRejected = true; }
+        Check(readOnlyWriteRejected && new RuleRepository(dir).GetState("mode") == "Audit",
+            "Acesso de leitura da interface não permite gravar estado");
     }
     finally
     {
@@ -64,4 +95,51 @@ if (OperatingSystem.IsWindows())
             Directory.Delete(full, true);
     }
 }
+var draft = new FGuard.Core.Contracts.RuleDraft("Teste", @"C:\Apps\teste.exe", new(8, 0), new(18, 0),
+    [DayOfWeek.Monday], "", true);
+var request = new FGuard.Core.Contracts.CreateRuleRequest(1, Guid.NewGuid(), Guid.NewGuid(), draft);
+var storedRule = new BlockRule { AppName = "Original", Days = [DayOfWeek.Monday] };
+var copiedDraft = FGuard.Core.Contracts.RuleDraft.FromRule(storedRule);
+storedRule.Days.Clear();
+Check(copiedDraft.Days.Length == 1, "Rascunho independente da regra");
+Check(FGuard.Core.Contracts.RuleRequestValidation.Validate(request) is null, "Contrato válido");
+Check(FGuard.Core.Contracts.RuleRequestValidation.Validate(request with { ProtocolVersion = 2 })
+    == FGuard.Core.Contracts.RuleResultCode.UnsupportedVersion, "Versão rejeitada");
+Check(FGuard.Core.Contracts.RuleRequestValidation.Validate(request with { RequestId = Guid.Empty })
+    == FGuard.Core.Contracts.RuleResultCode.InvalidRequest, "RequestId obrigatório");
+Check(FGuard.Core.Contracts.RuleRequestValidation.Validate(request with { Draft = draft with { EndTime = draft.StartTime } })
+    == FGuard.Core.Contracts.RuleResultCode.InvalidRequest, "Agenda inválida");
+var identity = new TestIdentity();
+Check(!new FGuard.Core.Contracts.RuleAuthorization(identity).IsAllowed(request, null), "Negação padrão");
+var authorization = new FGuard.Core.Contracts.RuleAuthorization(identity, new TestPolicy());
+Check(authorization.IsAllowed(request, null), "Política explícita permite criação");
+var delete = new FGuard.Core.Contracts.DeleteRuleRequest(1, Guid.NewGuid(), Guid.NewGuid(), 1);
+Check(!authorization.IsAllowed(delete, null) && !authorization.IsAllowed(delete, "outro"), "Proprietário verificado");
+Check(FGuard.Core.Contracts.RuleLifecycle.AfterResult(FGuard.Core.Contracts.RuleResultCode.UnknownOutcome)
+    == FGuard.Core.Contracts.EditorState.UnknownOutcome, "Timeout não confirma rollback");
+var evidence = new FGuard.Core.Contracts.PolicyEvidence(1, FGuard.Core.Contracts.RuleOperatingMode.Block,
+    "janela", DateTimeOffset.UtcNow, FGuard.Core.Contracts.PolicyObservationState.Verified);
+Check(FGuard.Core.Contracts.RuleLifecycle.EvaluateEvidence(evidence, 2, evidence.Mode, "janela", DateTimeOffset.UtcNow,
+    TimeSpan.FromMinutes(1)) == FGuard.Core.Contracts.PolicyObservationState.Stale, "Revisão antiga não confirma política");
+Check(FGuard.Core.Contracts.RuleLifecycle.EvaluateEvidence(null, 1, evidence.Mode, "janela", DateTimeOffset.UtcNow,
+    TimeSpan.FromMinutes(1)) == FGuard.Core.Contracts.PolicyObservationState.Unknown, "Sem evidência é desconhecido");
+if (OperatingSystem.IsWindows()) RuleStoreTests.Run(Check);
+if (OperatingSystem.IsWindows()) PipeTests.Run(Check);
+if (OperatingSystem.IsWindows()) ReconciliationTests.Run(Check);
+if (OperatingSystem.IsWindows())
+{
+    try { EndToEndTests.Run(Check); }
+    catch (Exception ex) { Console.Error.WriteLine(ex); Environment.ExitCode = 1; return; }
+}
+SubmissionTests.Run(Check);
 Console.WriteLine($"{count} testes passaram.");
+
+sealed class TestIdentity : FGuard.Core.Contracts.IRequestIdentityProvider
+{
+    public string GetAuthenticatedSid() => "test-user";
+}
+sealed class TestPolicy : FGuard.Core.Contracts.IRuleAuthorizationPolicy
+{
+    public bool Allows(string sid, FGuard.Core.Contracts.RuleRequest request, string? owner) =>
+        request is FGuard.Core.Contracts.CreateRuleRequest || sid == owner;
+}

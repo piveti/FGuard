@@ -30,9 +30,10 @@ internal sealed class SqliteConnection : IDisposable
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr sqlite3_column_text(IntPtr stmt, int column);
 
-    public SqliteConnection(string path)
+    public SqliteConnection(string path, bool readOnly = false, bool create = true)
     {
-        int result = sqlite3_open_v2(path, out db, 2 | 4 | 0x10000, IntPtr.Zero);
+        int flags = (readOnly ? 1 : 2 | (create ? 4 : 0)) | 0x10000;
+        int result = sqlite3_open_v2(path, out db, flags, IntPtr.Zero);
         if (result != 0)
         {
             var error = Error();

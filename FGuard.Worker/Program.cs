@@ -8,6 +8,7 @@ builder.Services.AddWindowsService(options => options.ServiceName = "FGuard");
 #endif
 builder.Services.AddSingleton(new WorkerOptions(enforce));
 builder.Services.AddHostedService<Worker>();
+builder.Services.AddHostedService<RulePipeWorker>();
 await builder.Build().RunAsync();
 
 public sealed record WorkerOptions(bool Enforce);

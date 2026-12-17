@@ -7,6 +7,7 @@ Controle de horários com AppLocker local, SQLite, Worker e interface WPF com te
 - Core calcula horários locais. O início é inclusivo e o fim exclusivo. Períodos após meia-noite pertencem ao dia de início.
 - Data mantém as regras, o histórico e o estado no SQLite existente em ProgramData/FGuard. Uma trava de arquivo coordena o Worker e a recuperação.
 - Worker consulta o estado a cada 15 segundos. A ferramenta Recovery funciona com o Worker parado.
+- A visão geral da interface lê o banco compartilhado pela abstração `RuleRepository`. Ela não inicializa um banco ausente e consulta apenas regras vinculadas ao SID do usuário atual.
 - Reconcile.ps1 consulta a política local, reconhece regras de negação por nome, descrição e GUID, salva o XML anterior com timestamp e hash e verifica a versão antes da escrita.
 - A recuperação restaura somente as regras FGuard do backup na política local atual. As demais regras e os modos das coleções são mantidos.
 
@@ -43,7 +44,13 @@ Os diretórios Worker e Recovery devem conter Reconcile.ps1. O script e os execu
 - Auditoria registra previsões e remove regras FGuard locais ao entrar no modo. Não muda a coleção Exe para AuditOnly. Eventos 8003 e 8004 de regras FGuard são coletados durante a sincronização. A auditoria de imposição nativa depende da configuração da coleção pelo administrador.
 - Bloqueio exige confirmação administrativa na ferramenta Recovery. Requer máquina fora de domínio e coleção Exe local habilitada com uma regra explícita Allow Everyone *. Essa base ampla é adequada apenas ao laboratório isolado. Revise-a com o administrador. Não aplique em produção.
 
-Na interface, abra Recuperação e modos. Escolha o modo no menu elevado. Teste com um executável não essencial e confira a política local e os eventos. A sincronização é periódica. Processos já abertos continuam em execução.
+Para alterar o modo, execute `FGuard.Recovery.exe` em um terminal elevado e use o menu ou os comandos documentados abaixo. Teste com um executável não essencial e confira a política local e os eventos. A sincronização é periódica. Processos já abertos continuam em execução.
+
+## Estado da interface
+
+A visão geral consulta regras, histórico, modo configurado, trava de emergência e os campos de status do Worker no SQLite compartilhado. A interface atualiza a leitura a cada 15 segundos. O heartbeat recente indica uma gravação recente do Worker no banco, sem representar um canal de conexão direta ou comprovar que uma política está aplicada. O campo de modo indica somente a configuração persistida. Regras na agenda são calculadas com o horário local e não representam bloqueios confirmados.
+
+Quando o armazenamento não existe ou não pode ser lido, totais e atividade são mostrados como indisponíveis, sem substituição por zero. A navegação para Regras, Histórico e Configurações e os comandos de criação e segurança ainda não têm fluxos completos. A tela de Regras será o próximo incremento. Serviços do Windows e sites não são representados como regras compatíveis.
 
 ## Emergência e recuperação
 

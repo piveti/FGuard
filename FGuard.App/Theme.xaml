@@ -6,4 +6,18 @@
     <ui:ThemesDictionary Theme="Dark"/>
     <ui:ControlsDictionary/>
   </ResourceDictionary.MergedDictionaries>
+
+  <SolidColorBrush x:Key="ApplicationBackgroundBrush" Color="#17171D"/>
+  <SolidColorBrush x:Key="TitleBarBackgroundBrush" Color="#17171D"/>
+  <SolidColorBrush x:Key="SurfaceBackgroundBrush" Color="#202028"/>
+  <SolidColorBrush x:Key="RaisedSurfaceBrush" Color="#292832"/>
+  <SolidColorBrush x:Key="AccentPrimaryBrush" Color="#8B78B8"/>
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="#9A87C8"/>
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F2F0F5"/>
+  <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B4AFBE"/>
+  <SolidColorBrush x:Key="TitleBarButtonHoverBrush" Color="#292832"/>
+  <SolidColorBrush x:Key="ProtectionUnavailableBrush" Color="#B4AFBE"/>
+  <SolidColorBrush x:Key="ProtectionActiveBrush" Color="#79B99A"/>
+  <SolidColorBrush x:Key="AttentionBrush" Color="#D9A86C"/>
+  <SolidColorBrush x:Key="SeparatorBrush" Color="#3A3742"/>
 </ResourceDictionary>
