@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <UseWpfUi Condition="'$(UseWpfUi)' == ''">true</UseWpfUi>
+    <DefineConstants Condition="'$(UseWpfUi)' == 'true'">$(DefineConstants);WPFUI</DefineConstants>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" Condition="'$(UseWpfUi)' == 'true'" />
+    <ProjectReference Include="..\FGuard.Core\FGuard.Core.csproj" />
+    <ProjectReference Include="..\FGuard.Data\FGuard.Data.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseWpfUi)' != 'true'">
+    <Page Remove="Theme.xaml" />
+  </ItemGroup>
+</Project>
+
+

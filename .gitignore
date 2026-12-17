@@ -1,0 +1,17 @@
+.vs/
+.cli/
+**/bin/
+**/obj/
+*.user
+*.suo
+*.db
+*.db-*
+*.sqlite*
+*.policy.json
+*.log
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+TestResults/

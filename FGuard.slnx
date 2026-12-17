@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="FGuard.App/FGuard.App.csproj" />
+  <Project Path="FGuard.Core/FGuard.Core.csproj" />
+  <Project Path="FGuard.Data/FGuard.Data.csproj" />
+  <Project Path="FGuard.Worker/FGuard.Worker.csproj" />
+  <Project Path="FGuard.Tests/FGuard.Tests.csproj" />
+  <Project Path="FGuard.Recovery/FGuard.Recovery.csproj" />
+</Solution>
+
